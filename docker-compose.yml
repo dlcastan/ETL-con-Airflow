@@ -1,0 +1,21 @@
+services:
+  airflow:
+    image: apache/airflow:2.9.3-python3.11
+    container_name: airflow_minimal_weather
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+    command: >
+      bash -lc '
+      pip install --no-cache-dir pandas requests python-dateutil &&
+      mkdir -p /opt/airflow/data &&
+      airflow db migrate &&
+      if ! airflow users list | awk "{print \$1}" | grep -qx admin; then
+        airflow users create --username admin --password admin --firstname Diego --lastname Admin --role Admin --email admin@example.com;
+      fi;
+      airflow webserver -p 8080 & exec airflow scheduler
+      '
